@@ -14,10 +14,24 @@
 "s": "Wikimedia Commons"
 },
 "Coffee": {
-"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Latte_and_dark_coffee.jpg/500px-Latte_and_dark_coffee.jpg",
-"p": "https://commons.wikimedia.org/wiki/File:Latte_and_dark_coffee.jpg",
-"l": "CC BY 2.0",
-"b": "Bex Walton",
+"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/A_small_cup_of_coffee.JPG/500px-A_small_cup_of_coffee.JPG",
+"p": "https://commons.wikimedia.org/wiki/File:A_small_cup_of_coffee.JPG",
+"l": "CC BY-SA 2.0",
+"b": "Julius Schorzman",
+"s": "Wikimedia Commons"
+},
+"Sweet tea": {
+"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Glass_of_Iced_Tea.jpg/500px-Glass_of_Iced_Tea.jpg",
+"p": "https://commons.wikimedia.org/wiki/File:Glass_of_Iced_Tea.jpg",
+"l": "CC BY-SA 3.0",
+"b": "Zan",
+"s": "Wikimedia Commons"
+},
+"Cheese stick": {
+"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/String_cheese.jpg/500px-String_cheese.jpg",
+"p": "https://commons.wikimedia.org/wiki/File:String_cheese.jpg",
+"l": "CC0",
+"b": "Lee Dong-won",
 "s": "Wikimedia Commons"
 },
 "Hot chocolate": {
@@ -910,8 +924,8 @@
 "s": "Open Food Facts"
 },
 "Mt. Dew": {
-"u": "https://images.openfoodfacts.org/images/products/000/000/120/8500/front_en.50.400.jpg",
-"p": "https://world.openfoodfacts.org/product/01208500",
+"u": "https://images.openfoodfacts.org/images/products/890/208/036/4589/front_en.25.400.jpg",
+"p": "https://world.openfoodfacts.org/product/8902080364589",
 "l": "CC BY-SA 3.0",
 "b": "Open Food Facts contributors",
 "s": "Open Food Facts"
@@ -944,13 +958,6 @@
 "b": "Open Food Facts contributors",
 "s": "Open Food Facts"
 },
-"Sweet tea": {
-"u": "https://images.openfoodfacts.org/images/products/001/200/028/6193/front_en.27.400.jpg",
-"p": "https://world.openfoodfacts.org/product/0012000286193",
-"l": "CC BY-SA 3.0",
-"b": "Open Food Facts contributors",
-"s": "Open Food Facts"
-},
 "Apple juice": {
 "u": "https://images.openfoodfacts.org/images/products/001/480/000/2294/front_en.15.400.jpg",
 "p": "https://world.openfoodfacts.org/product/0014800002294",
@@ -959,8 +966,8 @@
 "s": "Open Food Facts"
 },
 "Gatorade": {
-"u": "https://images.openfoodfacts.org/images/products/005/200/032/8660/front_en.34.400.jpg",
-"p": "https://world.openfoodfacts.org/product/0052000328660",
+"u": "https://images.openfoodfacts.org/images/products/005/200/020/8078/front_en.7.400.jpg",
+"p": "https://world.openfoodfacts.org/product/0052000208078",
 "l": "CC BY-SA 3.0",
 "b": "Open Food Facts contributors",
 "s": "Open Food Facts"

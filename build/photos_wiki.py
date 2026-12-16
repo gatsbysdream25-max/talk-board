@@ -3,7 +3,9 @@
 WIKI = {
     "Water": ("Water_Bottle_(51308317077).jpg", "CC0", "Alabama Extension"),
     "Milk": ("Glass_of_Milk_(33657535532).jpg", "CC BY 2.0", "NIAID"),
-    "Coffee": ("Latte_and_dark_coffee.jpg", "CC BY 2.0", "Bex Walton"),
+    "Coffee": ("A_small_cup_of_coffee.JPG", "CC BY-SA 2.0", "Julius Schorzman"),
+    "Sweet tea": ("Glass_of_Iced_Tea.jpg", "CC BY-SA 3.0", "Zan"),
+    "Cheese stick": ("String_cheese.jpg", "CC0", "Lee Dong-won"),
     "Hot chocolate": ("Hot_chocolate_mug_with_whipped_cream.jpg", "CC BY-SA 3.0", "Jonik"),
     "Slushie": ("Lemon-Lime_Slush.jpg", "CC BY-SA 2.0", "Lemsipmatt"),
     "Milkshake": ("Strawberry_milk_shake_(cropped).jpg", "Public domain", "Renee Comet"),
