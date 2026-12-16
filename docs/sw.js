@@ -3,7 +3,7 @@
 // show up the next time the app is opened.
 const V = 'tb-1.0.0';
 const IMG = 'tb-photos';
-const CORE = ['./', 'index.html', 'manifest.webmanifest', 'library.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+const CORE = ['./', 'index.html', 'manifest.webmanifest', 'library.json', 'photos.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

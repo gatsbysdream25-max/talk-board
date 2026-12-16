@@ -86,6 +86,25 @@ for x in keep:
     tags = ", ".join(t for t in [x.get("tags", ""), x.get("openmoji_tags", "")] if t)
     lib.append({"h": h, "n": x["annotation"], "t": tags, "s": svg(h)})
 
+# starter photos: label -> {u: image url, p: credit page, l: license, b: author, s: source}
+import hashlib, urllib.parse
+from photos_wiki import WIKI, UNSCALED
+from photos_off import OFF
+photo_labels = {it["label"] for it in items.values() if it.get("photo")}
+photos = {}
+def commons(name, scaled=True):
+    h = hashlib.md5(name.encode()).hexdigest(); q = urllib.parse.quote(name)
+    if not scaled: return f"https://upload.wikimedia.org/wikipedia/commons/{h[0]}/{h[:2]}/{q}"
+    return f"https://upload.wikimedia.org/wikipedia/commons/thumb/{h[0]}/{h[:2]}/{q}/500px-{q}" + (".png" if name.lower().endswith(".svg") else "")
+for label, (name, lic, by) in WIKI.items():
+    photos[label] = {"u": commons(name, label not in UNSCALED), "p": "https://commons.wikimedia.org/wiki/File:" + urllib.parse.quote(name), "l": lic, "b": by, "s": "Wikimedia Commons"}
+for label, (code, path) in OFF.items():
+    photos[label] = {"u": "https://images.openfoodfacts.org/images/products/" + path, "p": "https://world.openfoodfacts.org/product/" + code, "l": "CC BY-SA 3.0", "b": "Open Food Facts contributors", "s": "Open Food Facts"}
+missing = sorted(l for l in photos if l not in photo_labels)
+if missing: raise SystemExit("photo labels not in a photo tab: %s" % missing)
+json.dump(photos, open(f"{DIST}/photos.json", "w"), ensure_ascii=False, indent=0)
+print("starter photos", len(photos), "of", len(photo_labels), "photo buttons")
+
 json.dump(board, open(f"{OUT}/board.json", "w"), ensure_ascii=False, separators=(",", ":"))
 json.dump(symbols, open(f"{OUT}/symbols.json", "w"), ensure_ascii=False, separators=(",", ":"))
 with open(f"{DIST}/library.json", "w") as f:

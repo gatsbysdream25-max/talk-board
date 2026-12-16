@@ -108,7 +108,7 @@ TABS = [
             ("Grapes", "🍇", "n", "grapes"), ("Strawberries", "🍓", "n", "strawberries"),
             ("Orange", "🍊", "n", "an orange"), ("Watermelon", "🍉", "n", "watermelon"),
             ("Pineapple", "🍍", "n", "pineapple"), ("Peach", "🍑", "n", "a peach"),
-            ("Blueberries", "🫐", "n", "blueberries"), ("Cherries", "🍒", "n", "cherries"),
+            ("Blueberries", "🫐", "n", "blueberries"), ("Cherries", "🍒", "n", "cherries"), ("Mango", "🥭", "n", "a mango"),
             ("Carrots", "🥕", "n", "carrots"), ("Corn", "🌽", "n", "corn"),
             ("Broccoli", "🥦", "n", "broccoli"), ("Green beans", "🫛", "n", "green beans"),
             ("Potato", "🥔", "n", "a potato"), ("Cucumber", "🥒", "n", "cucumber"),
@@ -125,7 +125,7 @@ TABS = [
             ("The menu", "📋", "n", "the menu"), ("Napkins", "🧻", "n", "napkins"),
         ]),
     ]),
-    dict(id="places", label="Places", sym="🏠", items=[
+    dict(id="places", photo=True, label="Places", sym="🏠", items=[
         ("Home", "🏠", "n", "home"), ("School", "🏫", "n", "school"), ("Store", "🏪", "n", "the store"),
         ("Grocery store", "🛒", "n", "the grocery store"), ("Park", "🏞️", "n", "the park"),
         ("Playground", "🛝", "n", "the playground"), ("Outside", "🌳", "n", "outside"),
@@ -184,7 +184,7 @@ TABS = [
         ("Pee", "💧", "v", "I need to pee"), ("Poop", "💩", "v", "I need to poop"),
         ("Too hot", "🥵", "d", "I'm too hot"), ("Too cold", "🥶", "d", "I'm too cold"),
     ]),
-    dict(id="activities", label="Activities", sym="🎮", items=[
+    dict(id="activities", photo=True, label="Activities", sym="🎮", items=[
         ("Tablet", "E1CC", "n", "tablet"), ("YouTube", "▶️", "n", "YouTube"), ("TV", "📺", "n", "TV"),
         ("Music", "🎵", "n", "music"), ("Video games", "🎮", "n", "video games"), ("Draw", "🖍️", "v", "draw"),
         ("Paint", "🎨", "v", "paint"), ("Read", "📖", "v", "read"), ("Swim", "🏊", "v", "swim"),
@@ -196,7 +196,7 @@ TABS = [
         ("Sing", "🎤", "v", "sing"), ("Jump", "🤸", "v", "jump"), ("Cards", "🃏", "n", "cards"),
         ("Board game", "🎲", "n", "a board game"),
     ]),
-    dict(id="things", label="Things", sym="🎒", items=[
+    dict(id="things", photo=True, label="Things", sym="🎒", items=[
         ("Phone", "📱", "n", "phone"), ("Tablet", "E1CC", "n", "tablet"), ("Charger", "E097", "n", "charger"),
         ("Headphones", "🎧", "n", "headphones"), ("Blanket", "E31A", "n", "blanket"), ("Bed", "🛏️", "n", "bed"),
         ("Toy", "🧸", "n", "toy"), ("Book", "📖", "n", "book"), ("Backpack", "🎒", "n", "backpack"),

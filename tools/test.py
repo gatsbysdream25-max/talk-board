@@ -23,7 +23,9 @@ errors = []; ok = []
 def check(cond, msg):
     (ok if cond else errors).append(msg); print(("PASS " if cond else "FAIL ") + msg)
 
-def routes(ctx):
+def routes(ctx, photos=False):
+    if not photos:
+        ctx.route("**/photos.json", lambda r: r.fulfill(status=404, body="no"))
     ctx.route("**/world.openfoodfacts.org/cgi/search.pl*", lambda r: r.fulfill(status=200, headers={"Access-Control-Allow-Origin": "*", "Content-Type": "application/json"},
         body=json.dumps({"products": [{"code": str(i), "product_name": f"Test soda {i}", "brands": "Testbrand",
             "image_front_small_url": f"https://images.openfoodfacts.org/t/{i}.200.jpg", "image_front_url": f"https://images.openfoodfacts.org/t/{i}.400.jpg"} for i in range(6)]})))
@@ -31,7 +33,7 @@ def routes(ctx):
     ctx.route("**/commons.wikimedia.org/w/api.php*", lambda r: r.fulfill(status=200, headers={"Access-Control-Allow-Origin": "*", "Content-Type": "application/json"},
         body=json.dumps({"query": {"pages": {"1": {"index": 1, "title": "File:Fries test.jpg", "imageinfo": [{"thumburl": "https://upload.wikimedia.org/t/fries.jpg", "url": "https://upload.wikimedia.org/t/fries.jpg", "descriptionurl": "https://commons.wikimedia.org/wiki/File:Fries_test.jpg", "extmetadata": {"LicenseShortName": {"value": "CC BY-SA 4.0"}}}]}}}})))
     # no CORS header here on purpose: the app must fall back to keeping the link
-    ctx.route("**/upload.wikimedia.org/**", lambda r: r.abort() if r.request.resource_type == "fetch" else r.fulfill(status=200, headers={"Content-Type": "image/jpeg"}, body=IMG_B))
+    ctx.route("**/upload.wikimedia.org/**", lambda r: r.abort() if (r.request.resource_type == "fetch" and "/t/" in r.request.url) else r.fulfill(status=200, headers={"Content-Type": "image/jpeg", "Access-Control-Allow-Origin": "*"}, body=IMG_B))
 
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
@@ -39,7 +41,7 @@ with sync_playwright() as p:
     ctx.add_init_script(INIT); routes(ctx)
     pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("pageerror: " + str(e)))
-    pg.on("console", lambda m: m.type == "error" and "ERR_FAILED" not in m.text and errors.append("console: " + m.text))
+    pg.on("console", lambda m: m.type == "error" and "ERR_FAILED" not in m.text and "404" not in m.text and errors.append("console: " + m.text))
     pg.goto("http://localhost:8765/"); pg.wait_for_selector(".tile")
     time.sleep(0.8); pg.screenshot(path=f"{SHOTS}/1-home.png")
     check(pg.locator("#quick .qb").count() == 6, "6 quick buttons")
@@ -154,6 +156,19 @@ with sync_playwright() as p:
     sw = pg.evaluate("document.documentElement.scrollWidth"); check(sw <= 800, f"no sideways overflow in portrait ({sw})")
     pg.set_viewport_size({"width": 1340, "height": 800})
     ctx.close()
+
+    # starter photos download on first run
+    ctx3 = br.new_context(viewport={"width": 1280, "height": 800}, service_workers="block"); ctx3.add_init_script(INIT); routes(ctx3, photos=True)
+    pg3 = ctx3.new_page(); pg3.on("pageerror", lambda e: errors.append("pageerror3: " + str(e)))
+    pg3.goto("http://localhost:8765/"); pg3.wait_for_selector(".tile")
+    pg3.wait_for_function("TB.state.photoSet===1", timeout=30000)
+    st = pg3.evaluate("TB.state"); P = json.load(open(os.path.join(DIST, "photos.json")))
+    got = [i for i in st["items"].values() if i.get("photo") and i.get("img", "").startswith("data:image/jpeg")]
+    want = [i for i in st["items"].values() if i.get("photo") and i["label"] in P]
+    check(len(got) == len(want), f"starter photos downloaded: {len(got)} of {len(want)} buttons ({len(P)} photos)")
+    check(all(i.get("credit", {}).get("lic") for i in got), "every starter photo keeps its license")
+    pg3.click("#tabs .tab >> text=Food"); time.sleep(0.4); pg3.screenshot(path=f"{SHOTS}/10-starter-photos.png")
+    ctx3.close()
 
     # offline: real service worker
     ctx2 = br.new_context(viewport={"width": 1280, "height": 800}); ctx2.add_init_script(INIT)

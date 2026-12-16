@@ -343,6 +343,26 @@ async function importImage(url){
   }
 }
 
+// ---------- starter photos (real photos downloaded once, then kept on the tablet) ----------
+const PHOTO_SET=1;let seeding=false;
+async function seedPhotos(force){
+  if(seeding||!S)return;if(!force&&(S.photoSet||0)>=PHOTO_SET)return;if(navigator.onLine===false)return;
+  let P;try{const r=await fetch('photos.json',{cache:'no-cache'});if(!r.ok)return;P=await r.json()}catch(e){return}
+  const todo=Object.entries(S.items).filter(([id,it])=>it.photo&&!it.img&&P[it.label]);
+  if(!todo.length){S.photoSet=PHOTO_SET;save();if(force)toast('Every button that has a starter photo already has a photo');return}
+  seeding=true;const total=todo.length;let done=0,fail=0;
+  const show=()=>toast(`Getting real photos… ${done} of ${total}`,60000);show();
+  const work=async()=>{while(todo.length){const[id,it]=todo.shift();const p=P[it.label];
+    try{const r=await fetch(p.u,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error(r.status);
+      const img=await shrink(await r.blob());const cur=S.items[id];if(cur&&!cur.img){cur.img=img;cur.credit={src:p.s,url:p.p,lic:p.l,by:p.b}}}
+    catch(e){fail++}
+    done++;show();if(done%10===0){save();renderGrid();renderQuick()}}};
+  await Promise.all([work(),work(),work(),work()]);
+  seeding=false;if(!fail)S.photoSet=PHOTO_SET;await saveNow();render();
+  toast(fail?`${total-fail} real photos added. ${fail} will try again next time it's online.`:`${total} real photos added`,4000);
+}
+addEventListener('online',()=>seedPhotos());
+
 // ---------- online photo search ----------
 async function searchOFF(q){
   const u='https://world.openfoodfacts.org/cgi/search.pl?'+new URLSearchParams({search_terms:q,search_simple:1,action:'process',json:1,page_size:30,fields:'code,product_name,brands,image_front_small_url,image_front_url,image_small_url,image_url'});
@@ -421,7 +441,7 @@ function openItem(id,draft,isNew){
      <div class="f"><label for="e-s">What it says out loud</label><div class="row"><input id="e-s" type="text" value="${esc(d.say||'')}" placeholder="${esc(d.label)}" autocomplete="off"><button class="btn" data-a="test">Test</button></div></div></div></div>
    <div class="f"><span class="lab">Picture</span><div class="row">
      <button class="btn pri" data-a="cam">Take photo</button><button class="btn" data-a="gal">From gallery</button><button class="btn" data-a="find">Find photo online</button><button class="btn" data-a="sym">Pick a symbol</button>${d.img?'<button class="btn" data-a="rm">Remove photo</button>':''}
-   </div>${d.credit?`<span class="cred">Photo from ${esc(d.credit.src)}${d.credit.lic?' ('+esc(d.credit.lic)+')':''}</span>`:''}</div>
+   </div>${d.credit?`<span class="cred">Photo from ${esc(d.credit.src)}${d.credit.by?', by '+esc(d.credit.by):''}${d.credit.lic?' ('+esc(d.credit.lic)+')':''}</span>`:''}</div>
    <div class="f"><span class="lab">Color</span><div class="row">${Object.keys(COLORS).filter(c=>c!=='help'||quick).map(c=>`<button class="sw${d.color===c?' on':''}" data-c="${c}" style="--c:var(--${c})">${COLORS[c]}</button>`).join('')}</div></div>
    ${quick?'':`<div class="f"><span class="lab">Where it goes</span><div class="row"><button class="btn" data-a="left">◀ Earlier</button><button class="btn" data-a="right">Later ▶</button><select id="e-t" aria-label="Tab">${pageList().map(([v,l])=>`<option value="${esc(v)}"${v===loc.tab?' selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
    <div class="f"><label class="chk"><input id="e-h" type="checkbox"${d.hidden?' checked':''}> Hide this button for now (it keeps its spot)</label></div>`}
@@ -540,15 +560,16 @@ function openSettings(){
    <div class="f"><label for="s-h">Hold time to unlock editing</label><select id="s-h">${[1,2,3,5].map(v=>`<option value="${v}"${+s.hold===v?' selected':''}>${v} second${v>1?'s':''}</option>`).join('')}</select></div>
    <div class="f"><label for="s-pin">Grown-up PIN (optional, 4 numbers)</label><input id="s-pin" type="tel" inputmode="numeric" maxlength="4" value="${esc(s.pin)}" placeholder="No PIN"><span class="dim small">If you forget the PIN, you can only get back in by restoring a backup on a fresh install.</span></div>
    <hr>
-   <div class="row"><button class="btn" data-a="backup">Backup and restore</button>${installEvt?'<button class="btn" data-a="install">Install app</button>':''}<button class="btn red" data-a="reset">Start over with the starter set</button></div>
-   <p class="dim small" style="margin-top:14px">Talk Board ${esc(VERSION)}. Symbols: <a href="https://openmoji.org" target="_blank" rel="noopener" style="color:var(--acc)">OpenMoji</a>, CC BY-SA 4.0. Store photos: Open Food Facts (CC BY-SA). Other photos: Wikimedia Commons, license shown on each button. Font: Atkinson Hyperlegible. Speech uses the tablet's own text-to-speech. Everything stays on this tablet.</p>
+   <div class="row"><button class="btn" data-a="backup">Backup and restore</button><button class="btn" data-a="seed">Fill in missing starter photos</button>${installEvt?'<button class="btn" data-a="install">Install app</button>':''}<button class="btn red" data-a="reset">Start over with the starter set</button></div>
+   <p class="dim small" style="margin-top:14px">Talk Board ${esc(VERSION)}. Symbols: <a href="https://openmoji.org" target="_blank" rel="noopener" style="color:var(--acc)">OpenMoji</a>, CC BY-SA 4.0. Product photos: Open Food Facts (CC BY-SA). Food and restaurant photos: Wikimedia Commons; the photographer and license show when you edit a button. Font: Atkinson Hyperlegible. Speech uses the tablet's own text-to-speech. Everything stays on this tablet.</p>
    <div class="row end"><span class="sp"></span><button class="btn" data-a="cancel">Cancel</button><button class="btn pri" data-a="save">Save</button></div>`,'wide');
   const read=()=>({name:d.querySelector('#s-n').value.trim()||'Talk',voice:d.querySelector('#s-v').value,rate:+d.querySelector('#s-r').value,pitch:+d.querySelector('#s-p').value,speakOnTap:d.querySelector('#s-t').checked,clearAfter:d.querySelector('#s-c').checked,labels:d.querySelector('#s-l').checked,vibrate:d.querySelector('#s-b').checked,wake:d.querySelector('#s-w').checked,cols:+d.querySelector('#s-g').value,hold:+d.querySelector('#s-h').value,pin:d.querySelector('#s-pin').value.replace(/\D/g,'').slice(0,4)});
   d.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
     if(a==='test'){const keep=S.settings;S.settings={...keep,...read()};speak('Hi, I want a Pepsi please');S.settings=keep}
     else if(a==='backup')openBackup();
+    else if(a==='seed'){closeModal();seedPhotos(true)}
     else if(a==='install')doInstall();
-    else if(a==='reset')confirmBox('Start over?','This erases every change, photo and phrase on this tablet and puts back the starter set. Save a backup first if you might want them.','Erase and start over',()=>{const keep=S.settings;S=fresh();S.settings={...keep,lastBackup:0};ui.tab=S.order[0];ui.sub={};ui.sentence=[];saveNow();render();toast('Starter set restored')},openSettings);
+    else if(a==='reset')confirmBox('Start over?','This erases every change, photo and phrase on this tablet and puts back the starter set. Save a backup first if you might want them.','Erase and start over',()=>{const keep=S.settings;S=fresh();S.settings={...keep,lastBackup:0};ui.tab=S.order[0];ui.sub={};ui.sentence=[];saveNow();render();toast('Starter set restored');setTimeout(()=>seedPhotos(true),600)},openSettings);
     else if(a==='cancel')closeModal();
     else if(a==='save'){const r=read();if(r.pin&&r.pin.length!==4){toast('PIN needs exactly 4 numbers');return}Object.assign(S.settings,r);save();closeModal();render();wake()}
   });
@@ -664,6 +685,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   if(!saved)saveNow();
   ui.tab=S.order[0];
   render();wake();
+  setTimeout(()=>seedPhotos(),800);
   if(!S.settings.hinted){S.settings.hinted=true;save();setTimeout(()=>toast('Grown-ups: press and hold the lock for 2 seconds to edit',5000),600)}
   window.TB={get state(){return S},ui,speak};
 })();
