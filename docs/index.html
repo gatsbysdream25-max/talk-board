@@ -345,13 +345,13 @@ async function importImage(url){
 }
 
 // ---------- starter photos (real photos downloaded once, then kept on the tablet) ----------
-const PHOTO_SET=2;let seeding=false;
+const PHOTO_SET=3;let seeding=false;
 async function seedPhotos(force){
   if(seeding||!S)return;if(!force&&(S.photoSet||0)>=PHOTO_SET)return;if(navigator.onLine===false)return;
   let P;try{const r=await fetch('photos.json',{cache:'no-cache'});if(!r.ok)return;P=await r.json()}catch(e){return}
   if((S.photoSet||0)<PHOTO_SET){ // upgrade older boards: new photo aisles, and refreshed starter photos
-    for(const[id,it]of Object.entries(START.items)){const c=S.items[id];if(it.photo&&c&&c.label===it.label&&!c.photo)c.photo=1}
-    for(const[id,t]of Object.entries(START.tabs)){const c=S.tabs[id];if(t.photo&&c&&!c.children&&!('photo' in c))c.photo=1}
+    for(const[tid,t]of Object.entries(START.tabs)){const c=S.tabs[tid];if(!t.photo||!c||c.children)continue;if(!('photo' in c))c.photo=1;
+      for(const id of c.items||[]){const it=S.items[id];if(it&&!it.photo&&P[it.label])it.photo=1}}
     for(const it of Object.values(S.items)){const p=P[it.label];if(it.img&&it.credit&&(it.credit.starter||it.credit.by)&&(!p||it.credit.url!==p.p)){delete it.img;delete it.credit}}
   }
   const todo=Object.entries(S.items).filter(([id,it])=>it.photo&&!it.img&&P[it.label]);

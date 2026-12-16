@@ -161,7 +161,7 @@ with sync_playwright() as p:
     ctx3 = br.new_context(viewport={"width": 1280, "height": 800}, service_workers="block"); ctx3.add_init_script(INIT); routes(ctx3, photos=True)
     pg3 = ctx3.new_page(); pg3.on("pageerror", lambda e: errors.append("pageerror3: " + str(e)))
     pg3.goto("http://localhost:8765/"); pg3.wait_for_selector(".tile")
-    pg3.wait_for_function("TB.state.photoSet===2", timeout=30000)
+    pg3.wait_for_function("TB.state.photoSet===3", timeout=30000)
     st = pg3.evaluate("TB.state"); P = json.load(open(os.path.join(DIST, "photos.json")))
     got = [i for i in st["items"].values() if i.get("photo") and i.get("img", "").startswith("data:image/jpeg")]
     want = [i for i in st["items"].values() if i.get("photo") and i["label"] in P]
