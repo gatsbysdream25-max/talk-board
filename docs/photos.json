@@ -154,10 +154,10 @@
 "s": "Wikimedia Commons"
 },
 "Spaghetti": {
-"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Spaghettoni.jpg/500px-Spaghettoni.jpg",
-"p": "https://commons.wikimedia.org/wiki/File:Spaghettoni.jpg",
-"l": "CC BY-SA 3.0",
-"b": "Nnaluci",
+"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/004_2015_06_07_Kurven_und_Spiralen.jpg/500px-004_2015_06_07_Kurven_und_Spiralen.jpg",
+"p": "https://commons.wikimedia.org/wiki/File:004_2015_06_07_Kurven_und_Spiralen.jpg",
+"l": "CC BY-SA 4.0",
+"b": "Friedrich Haag",
 "s": "Wikimedia Commons"
 },
 "Tacos": {
@@ -294,10 +294,10 @@
 "s": "Wikimedia Commons"
 },
 "Watermelon": {
-"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/47/Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg/500px-Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",
-"p": "https://commons.wikimedia.org/wiki/File:Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",
-"l": "CC BY-SA 3.0",
-"b": "Fred Hsu",
+"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Watermelon.jpg/500px-Watermelon.jpg",
+"p": "https://commons.wikimedia.org/wiki/File:Watermelon.jpg",
+"l": "Public domain",
+"b": "Scott Bauer, USDA",
 "s": "Wikimedia Commons"
 },
 "Pineapple": {
@@ -368,13 +368,6 @@
 "p": "https://commons.wikimedia.org/wiki/File:Patates.jpg",
 "l": "Public domain",
 "b": "Scott Bauer, USDA ARS",
-"s": "Wikimedia Commons"
-},
-"Cucumber": {
-"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/ARS_cucumber.jpg/500px-ARS_cucumber.jpg",
-"p": "https://commons.wikimedia.org/wiki/File:ARS_cucumber.jpg",
-"l": "Public domain",
-"b": "Stephen Ausmus, USDA ARS",
 "s": "Wikimedia Commons"
 },
 "Tomato": {
@@ -770,10 +763,10 @@
 "s": "Wikimedia Commons"
 },
 "Light": {
-"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Wide_array_of_lamps.jpg/500px-Wide_array_of_lamps.jpg",
-"p": "https://commons.wikimedia.org/wiki/File:Wide_array_of_lamps.jpg",
-"l": "CC BY-SA 4.0",
-"b": "Ragesoss",
+"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Gluehlampe_01_KMJ.jpg/500px-Gluehlampe_01_KMJ.jpg",
+"p": "https://commons.wikimedia.org/wiki/File:Gluehlampe_01_KMJ.jpg",
+"l": "CC BY-SA 3.0",
+"b": "KMJ",
 "s": "Wikimedia Commons"
 },
 "Keys": {
@@ -868,10 +861,10 @@
 "s": "Wikimedia Commons"
 },
 "Shower": {
-"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/IMG_Duschender.jpg/500px-IMG_Duschender.jpg",
-"p": "https://commons.wikimedia.org/wiki/File:IMG_Duschender.jpg",
-"l": "CC0",
-"b": "Mitumial",
+"u": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Shower_7640_nevit.gif/500px-Shower_7640_nevit.gif",
+"p": "https://commons.wikimedia.org/wiki/File:Shower_7640_nevit.gif",
+"l": "CC BY-SA 3.0",
+"b": "Nevit Dilmen",
 "s": "Wikimedia Commons"
 },
 "Car ride": {
@@ -1036,8 +1029,8 @@
 "s": "Open Food Facts"
 },
 "Salt & vinegar": {
-"u": "https://images.openfoodfacts.org/images/products/529/005/200/1703/front_en.6.400.jpg",
-"p": "https://world.openfoodfacts.org/product/5290052001703",
+"u": "https://images.openfoodfacts.org/images/products/000/640/030/3857/front_en.4.400.jpg",
+"p": "https://world.openfoodfacts.org/product/0006400303857",
 "l": "CC BY-SA 3.0",
 "b": "Open Food Facts contributors",
 "s": "Open Food Facts"
