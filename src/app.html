@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0c2a2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="A free picture-to-speech (AAC) board for tablets. Tap pictures and real photos to build a sentence, then speak it out loud. Works offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Talk Board</title>
+<style>
+/*FONT_CSS*/
+:root{--bg:#0c2a2a;--bar:#071f1f;--panel:#133a3a;--tile:#164343;--tile2:#1f5555;--pic:#f8f5ef;--ink:#f3f8f7;--dim:#a3c2be;--acc:#ffc94a;
+--p:#f6d55c;--v:#5ccb8b;--d:#6db6f2;--n:#f6a45e;--s:#f390c0;--x:#ef5d5d;--q:#b890f2;--help:#d7262b;--r:14px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.3 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+img{pointer-events:none;-webkit-user-drag:none}
+svg.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#app{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+#bar{display:flex;gap:8px;align-items:stretch;padding:8px;background:var(--bar)}
+#sent{flex:1;display:flex;gap:6px;align-items:center;overflow-x:auto;min-height:70px;padding:4px 10px;border-radius:var(--r);background:#0f3434;scrollbar-width:none;cursor:pointer}
+#sent::-webkit-scrollbar{display:none}
+#sent:empty::before{content:"Tap pictures to build a sentence";color:var(--dim);font-size:18px}
+.chip{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 10px;background:var(--pic);color:#152323;border-radius:10px;font-weight:700;font-size:15px;max-width:150px;text-align:center;line-height:1.05}
+.chip img{width:38px;height:38px;object-fit:contain}
+.bb{min-width:70px;border-radius:var(--r);background:var(--panel);display:grid;place-items:center;color:var(--ink)}
+.bb:active{background:var(--tile2)}
+#bell{color:var(--acc)}
+#speak{background:#fff;color:#0c2a2a;font-weight:700;font-size:24px;padding:0 22px;display:flex;gap:8px;align-items:center}
+#speak:active,#speak.hit{background:var(--acc)}
+#speak svg{fill:currentColor;stroke:none}
+</style>
+<header id="bar">
+  <div id="sent" role="button" aria-label="Sentence. Tap to speak it." tabindex="0"></div>
+  <button class="bb" id="bell" aria-label="Get attention"><svg class="i" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></button>
+  <button class="bb" id="del" aria-label="Delete last word"><svg class="i" viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg></button>
+  <button class="bb" id="speak" aria-label="Speak the sentence"><svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>Speak</button>
+  <button class="bb" id="clear" aria-label="Clear the sentence"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</header>
+
+<style>
+#tools{display:flex;align-items:center;gap:4px;padding:0 10px 4px;background:var(--bar)}
+#title{font-weight:700;font-size:18px;margin-right:auto;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;color:var(--dim);padding:2px 12px;border-radius:10px;min-height:46px;min-width:64px;position:relative}
+.tb svg.i{width:24px;height:24px}
+.tb:active{background:var(--panel)}
+#lock::before{content:"";position:absolute;inset:2px;border-radius:12px;background:conic-gradient(var(--acc) calc(var(--pct,0)*1%),transparent 0);opacity:0;mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+#lock.holding::before{opacity:1;animation:fill var(--hold,2s) linear forwards}
+@property --pct{syntax:"<number>";inherits:false;initial-value:0}
+@keyframes fill{to{--pct:100}}
+body.edit #lock{color:var(--acc)}
+</style>
+<nav id="tools">
+  <span id="title">Talk</span>
+  <button class="tb" id="kbd"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Type</button>
+  <button class="tb" id="phr"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Phrases</button>
+  <button class="tb" id="lock" aria-label="Grown-ups: press and hold to edit"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span id="locklbl">Hold to edit</span></button>
+</nav>
+
+<style>
+#quick{display:grid;grid-template-columns:repeat(var(--qn,6),minmax(0,1fr));gap:8px;padding:6px 8px 8px;background:var(--bar)}
+.qb{border-radius:var(--r);min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:700;font-size:clamp(16px,1.7vw,22px);color:#102020;background:var(--c);padding:4px;line-height:1.05;text-align:center;transition:transform .08s}
+.qb img{width:42px;height:42px;object-fit:contain}
+.qb img.ph{border-radius:8px;object-fit:cover}
+.qb[data-help]{color:#fff;font-size:clamp(18px,1.9vw,24px)}
+.qb:active,.qb.hit{transform:scale(.95);filter:brightness(1.1)}
+</style>
+<section id="quick" aria-label="Quick words"></section>
+
+<style>
+#tabs,#subs{display:flex;gap:6px;overflow-x:auto;padding:6px 8px;background:#092121;scrollbar-width:none}
+#tabs::-webkit-scrollbar,#subs::-webkit-scrollbar{display:none}
+#subs{background:#0b2626;padding-top:0}
+#subs[hidden]{display:none}
+.tab{flex:none;display:flex;align-items:center;gap:8px;padding:4px 16px 4px 10px;border-radius:12px;min-height:52px;font-weight:700;font-size:18px;color:var(--dim);border:3px solid transparent}
+.tab img{width:30px;height:30px;object-fit:contain}
+.tab img.ph{border-radius:6px;object-fit:cover}
+.tab.on{color:#fff;border-color:var(--acc);background:var(--panel)}
+#subs .tab{min-height:46px;font-size:17px;background:var(--panel);border-width:2px}
+#subs .tab.on{background:var(--acc);color:#1a1a1a;border-color:var(--acc)}
+.tab.add{color:var(--acc);border:2px dashed var(--acc);background:none!important}
+body.edit .tab.on::after{content:"✎";margin-left:4px;font-size:15px}
+</style>
+<nav id="tabs" aria-label="Topics"></nav>
+<nav id="subs" aria-label="Aisles" hidden></nav>
+
+<style>
+#grid{flex:1;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(var(--cols,6),minmax(0,1fr));gap:10px;align-content:start;overscroll-behavior:contain;scrollbar-width:thin}
+.tile{position:relative;display:flex;flex-direction:column;gap:6px;padding:7px 7px 9px;background:var(--tile);border-radius:16px;border-bottom:6px solid var(--c,var(--n));transition:transform .08s,background .08s;text-align:center}
+.tile:active,.tile.hit{transform:scale(.95);background:var(--tile2)}
+.tile .l{font-weight:700;font-size:clamp(15px,calc(100vw / var(--cols,6) * .105),24px);line-height:1.08;min-height:2.16em;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}
+.tile .p{aspect-ratio:1;background:var(--pic);border-radius:12px;display:grid;place-items:center;overflow:hidden}
+.tile .p img{width:80%;height:80%;object-fit:contain}
+.tile .p img.ph{width:100%;height:100%;object-fit:contain;background:#fff}
+.tile .p .txt{color:#152323;font-weight:700;font-size:clamp(18px,2.2vw,30px);padding:6px;overflow-wrap:anywhere}
+body.nolabels .tile .l{display:none}
+body.edit .tile:not(.add)::after{content:"✎";position:absolute;bottom:16px;right:14px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#1a1a1a;font-size:16px;display:grid;place-items:center}
+.tile.hid{opacity:.4}
+.tile.hid .l::before{content:"Hidden · "}
+.tile .need{position:absolute;left:14px;bottom:16px;background:#1a1a1a;color:var(--acc);font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.tile.add{border:3px dashed var(--acc);background:none;color:var(--acc);border-bottom-width:3px}
+.tile.add .p{background:none;font-size:56px;font-weight:700}
+.empty{grid-column:1/-1;color:var(--dim);font-size:18px;padding:30px;text-align:center}
+</style>
+<main id="grid" aria-label="Pictures"></main>
+
+<style>
+#ebar{display:none;gap:8px;padding:8px;background:#3b2d03;align-items:center;overflow-x:auto;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+body.edit #ebar{display:flex}
+#ebar .msg{font-weight:700;color:var(--acc);margin-right:auto;white-space:nowrap;padding-left:4px}
+.btn{min-height:48px;padding:0 16px;border-radius:12px;background:var(--panel);font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px}
+.btn:active{filter:brightness(1.2)}
+.btn.pri{background:var(--acc);color:#1a1a1a}
+.btn.red{background:#8a2020;color:#fff}
+.btn.on{background:var(--acc);color:#1a1a1a}
+.btn[disabled]{opacity:.45}
+.btn.warn{background:#a35a00;color:#fff}
+</style>
+<footer id="ebar"></footer>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:10}
+#modal.on{display:flex}
+.dlg{background:#0f3030;border:1px solid #23504f;border-radius:18px;width:min(720px,100%);max-height:100%;overflow:auto;padding:18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5);user-select:text;-webkit-user-select:text}
+.dlg.wide{width:min(980px,100%)}
+.dlg h2{margin:0 0 10px;font-size:24px}
+.dlg p{margin:6px 0}
+.dim{color:var(--dim)}.small{font-size:14px}
+.f{display:grid;gap:6px;margin:12px 0}
+.f>label,.lab{color:var(--dim);font-size:14px;font-weight:700}
+input[type=text],input[type=search],input[type=password],input[type=tel],select,textarea{font:inherit;font-size:18px;padding:11px 12px;border-radius:10px;border:2px solid #2b5b5b;background:#082222;color:var(--ink);width:100%;user-select:text;-webkit-user-select:text}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.chk{display:flex;gap:10px;align-items:center;font-size:17px;color:var(--ink)!important;font-weight:400!important;min-height:44px}
+.chk input{width:24px;height:24px;accent-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{margin-top:16px}
+.row .sp{flex:1}
+.row>input{flex:1}
+.ed{display:grid;grid-template-columns:170px minmax(0,1fr);gap:16px;align-items:start}
+.ed .tile,.wiz .tile{pointer-events:none}
+.dlg .tile::after{display:none}
+@media (max-width:560px){.ed{grid-template-columns:1fr}.ed .prev{width:150px}}
+.sw{min-height:44px;padding:0 12px;border-radius:10px;background:var(--c);color:#102020;font-weight:700;border:3px solid transparent}
+.sw.on{border-color:#fff;box-shadow:0 0 0 2px #000 inset}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}
+.res button{background:var(--pic);border-radius:10px;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;color:#222;font-size:12px;border:3px solid transparent}
+.res button:active{border-color:var(--acc)}
+.res img{width:100%;height:100%;object-fit:contain}
+.res.sym img{width:80%;height:80%}
+.seg{margin-top:10px}
+.cred{color:var(--dim);font-size:13px}
+.wiz{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:center}
+.wiz .col{display:grid;gap:10px}
+.wiz .tile{pointer-events:none}
+@media (max-width:560px){.wiz{grid-template-columns:1fr}}
+.phr{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.prow{display:flex;gap:6px}
+.pb{flex:1;min-height:60px;border-radius:12px;background:var(--panel);font-weight:700;font-size:19px;text-align:left;padding:8px 14px}
+.pb:active{background:var(--tile2)}
+.pin{display:flex;gap:14px;justify-content:center;margin:14px 0}
+.pin span{width:22px;height:22px;border-radius:50%;border:3px solid var(--acc)}
+.pin span.f{background:var(--acc)}
+.pad{display:grid;grid-template-columns:repeat(3,84px);gap:10px;justify-content:center}
+.pad button{height:70px;border-radius:14px;background:var(--panel);font-size:28px;font-weight:700}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+hr{border:0;border-top:1px solid #23504f;margin:16px 0}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#fff;color:#111;padding:12px 18px;border-radius:12px;font-weight:700;display:none;z-index:20;max-width:90vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+#toast.on{display:block}
+</style>
+<div id="modal"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const SYM=/*SYMBOLS*/{};
+const START=/*BOARD*/{};
+const VERSION='/*VERSION*/';
+const COLORS={p:'People',v:'Actions',d:'Describing',n:'Things',s:'Social',x:'Stop / no',q:'Questions',help:'Help'};
+const DEF={name:'Talk',voice:'',rate:0.95,pitch:1,speakOnTap:true,clearAfter:false,cols:0,labels:true,vibrate:true,wake:true,hold:2,pin:'',lastBackup:0,hinted:false};
+const STAR='2B50';
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const uid=()=>'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const M=$('#modal');
+
+// ---------- storage (IndexedDB, falls back to localStorage) ----------
+const store=(()=>{let dbp=null;
+  const db=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('talkboard',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+  async function get(k){try{const d=await db();return await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}catch(e){try{const v=localStorage.getItem('tb_'+k);return v?JSON.parse(v):undefined}catch(_){return undefined}}}
+  async function set(k,v){try{const d=await db();await new Promise((res,rej)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}catch(e){try{localStorage.setItem('tb_'+k,JSON.stringify(v))}catch(_){toast('Could not save on this device. Storage may be full.')}}}
+  return{get,set};})();
+
+let S;
+const ui={tab:null,sub:{},edit:false,sentence:[]};
+const fresh=()=>{const b=clone(START);b.settings={...DEF};return b};
+function migrate(s){s.settings={...DEF,...(s.settings||{})};s.phrases=s.phrases||[];s.quick=s.quick||[];s.order=s.order||[];return s}
+let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>store.set('state',S),200)}
+function saveNow(){clearTimeout(saveT);return store.set('state',S)}
+
+// ---------- pictures ----------
+const urlCache=new Map();
+function svgURL(svg){let u=urlCache.get(svg);if(!u){u='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);urlCache.set(svg,u)}return u}
+function picURL(it){if(it.img)return it.img;if(it.svg)return svgURL(it.svg);if(it.sym&&SYM[it.sym])return svgURL(SYM[it.sym]);return ''}
+function picHTML(it){const u=picURL(it);return u?`<img class="${it.img?'ph':''}" src="${esc(u)}" alt="" decoding="async">`:`<span class="txt">${esc(it.label)}</span>`}
+
+// ---------- feedback ----------
+let toastT;function toast(msg,ms=2800){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
+function buzz(ms=12){if(S.settings.vibrate&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}}
+function hit(el){if(!el)return;el.classList.remove('hit');void el.offsetWidth;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),160)}
+
+// ---------- speech ----------
+let voices=[];
+function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices=[]}}
+if('speechSynthesis' in window){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){speechSynthesis.onvoiceschanged=loadVoices}}
+function pickVoice(){return voices.find(v=>v.voiceURI===S.settings.voice)||voices.find(v=>/^en[-_]US/i.test(v.lang)&&v.localService)||voices.find(v=>/^en[-_]US/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))}
+function speak(text){
+  text=String(text||'').trim();if(!text)return;
+  if(!('speechSynthesis' in window)){toast('This device has no speech voice');return}
+  try{
+    const u=new SpeechSynthesisUtterance(text);const v=pickVoice();
+    if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+    u.rate=+S.settings.rate||1;u.pitch=+S.settings.pitch||1;
+    if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),60)}
+    else speechSynthesis.speak(u);
+  }catch(e){toast('Speech did not work on this device')}
+}
+let actx;
+function bell(){
+  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;
+    [[784,0],[1175,.16],[784,.42],[1175,.58]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.55);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.6)});
+  }catch(e){}
+  buzz(250);
+}
+
+// ---------- sentence ----------
+function addWord(it){ui.sentence.push({label:it.label,say:it.say||it.label,pic:picURL(it)});renderSentence();if(S.settings.speakOnTap)speak(it.say||it.label)}
+function renderSentence(){const el=$('#sent');el.innerHTML=ui.sentence.map(w=>`<span class="chip">${w.pic?`<img src="${esc(w.pic)}" alt="">`:''}<span>${esc(w.label)}</span></span>`).join('');el.scrollLeft=el.scrollWidth}
+function speakAll(){const t=ui.sentence.map(w=>w.say).join(' ');if(!t)return;speak(t);hit($('#speak'));if(S.settings.clearAfter){ui.sentence=[];setTimeout(renderSentence,500)}}
+
+// ---------- board helpers ----------
+function curTab(){
+  if(!S.tabs[ui.tab])ui.tab=S.order[0];
+  const t=S.tabs[ui.tab];if(!t)return{main:null,page:null,pageId:null};
+  if(t.children&&t.children.length){let s=ui.sub[ui.tab];if(!t.children.includes(s))s=ui.sub[ui.tab]=t.children[0];return{main:t,page:S.tabs[s],pageId:s}}
+  if(t.children&&!t.children.length){delete t.children;t.items=t.items||[]}
+  return{main:t,page:t,pageId:ui.tab};
+}
+function parentOf(tid){return S.order.find(id=>(S.tabs[id].children||[]).includes(tid))||null}
+function tabOf(iid){for(const id in S.tabs){const i=(S.tabs[id].items||[]).indexOf(iid);if(i>=0)return{tab:id,idx:i}}return{tab:null,idx:-1}}
+function pageList(){const out=[];for(const id of S.order){const t=S.tabs[id];if(t.children)for(const c of t.children)out.push([c,t.label+' › '+S.tabs[c].label]);else out.push([id,t.label])}return out}
+function cols(){return +S.settings.cols||Math.max(3,Math.min(8,Math.floor(innerWidth/165)))}
+function needCount(page){return(page?.items||[]).filter(id=>{const it=S.items[id];return it&&it.photo&&!it.img}).length}
+
+// ---------- render ----------
+function render(){
+  document.body.classList.toggle('edit',ui.edit);
+  document.body.classList.toggle('nolabels',!S.settings.labels);
+  $('#title').textContent=S.settings.name||'Talk';
+  $('#locklbl').textContent=ui.edit?'Done':'Hold to edit';
+  renderQuick();renderTabs();renderGrid();renderSentence();renderEditBar();
+}
+function renderQuick(){
+  const q=$('#quick');q.style.setProperty('--qn',Math.max(1,S.quick.length));
+  q.innerHTML=S.quick.filter(id=>S.items[id]).map(id=>{const it=S.items[id];const help=it.color==='help';return `<button class="qb" data-id="${esc(id)}" style="--c:var(--${help?'help':esc(it.color||'n')})"${help?' data-help':''}>${picHTML(it)}<span>${esc(it.label)}</span></button>`}).join('');
+}
+function tabBtn(id,on){const t=S.tabs[id];return `<button class="tab${on?' on':''}" data-tab="${esc(id)}">${picHTML(t)}<span>${esc(t.label)}</span></button>`}
+function renderTabs(){
+  curTab();
+  $('#tabs').innerHTML=S.order.map(id=>tabBtn(id,id===ui.tab)).join('')+(ui.edit?'<button class="tab add" data-addtab>+ Tab</button>':'');
+  const t=S.tabs[ui.tab],subs=$('#subs');
+  if(t&&t.children){subs.hidden=false;subs.innerHTML=t.children.map(id=>tabBtn(id,id===ui.sub[ui.tab])).join('')+(ui.edit?'<button class="tab add" data-addsub>+ Aisle</button>':'')}
+  else{subs.hidden=true;subs.innerHTML=''}
+  const on=$('#tabs .tab.on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function tileHTML(id){const it=S.items[id];if(!it)return '';const need=ui.edit&&it.photo&&!it.img;
+  return `<button class="tile${it.hidden?' hid':''}" data-id="${esc(id)}" style="--c:var(--${esc(it.color||'n')})"><span class="l">${esc(it.label)}</span><span class="p">${picHTML(it)}</span>${need?'<span class="need">needs photo</span>':''}</button>`}
+let lastPage=null;
+function renderGrid(){
+  const{page,pageId}=curTab();const g=$('#grid');g.style.setProperty('--cols',cols());
+  if(!page){g.innerHTML='<p class="empty">No tabs yet.</p>';return}
+  const ids=(page.items||[]).filter(id=>S.items[id]&&(ui.edit||!S.items[id].hidden));
+  let h=ids.map(tileHTML).join('');
+  if(ui.edit)h+='<button class="tile add" data-add><span class="l">Add button</span><span class="p">+</span></button>';
+  else if(!ids.length)h='<p class="empty">Nothing here yet. Grown-ups: hold the lock to add buttons.</p>';
+  g.innerHTML=h;if(pageId!==lastPage){g.scrollTop=0;lastPage=pageId}
+}
+function renderEditBar(){
+  const e=$('#ebar');if(!ui.edit){e.innerHTML='';return}
+  const{page}=curTab();const n=needCount(page);
+  const old=!S.settings.lastBackup||Date.now()-S.settings.lastBackup>7*864e5;
+  e.innerHTML=`<span class="msg">Editing. Tap any button to change it.</span>
+  ${n?`<button class="btn pri" data-e="photos">Add photos (${n})</button>`:''}
+  <button class="btn" data-e="add">+ Button</button>
+  <button class="btn" data-e="settings">Settings</button>
+  <button class="btn${old?' warn':''}" data-e="backup">${old?'Backup needed':'Backup'}</button>
+  ${installEvt?'<button class="btn" data-e="install">Install app</button>':''}
+  <button class="btn pri" data-e="done">Done</button>`;
+}
+
+// ---------- modal ----------
+let modalBack=null;
+function openModal(html,cls=''){M.innerHTML=`<div class="dlg ${cls}" role="dialog" aria-modal="true">${html}</div>`;M.classList.add('on');M.scrollTop=0;return M.firstElementChild}
+function closeModal(){M.classList.remove('on');M.innerHTML='';modalBack=null}
+M.addEventListener('click',e=>{if(e.target===M&&!M.dataset.sticky){const b=modalBack;closeModal();b&&b()}});
+function confirmBox(title,body,okLabel,onOk,onNo,danger=true){
+  const d=openModal(`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="row end"><span class="sp"></span><button class="btn" data-a="no">Cancel</button><button class="btn ${danger?'red':'pri'}" data-a="ok">${esc(okLabel)}</button></div>`);
+  modalBack=onNo||null;
+  d.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(a==='ok'){closeModal();onOk()}else if(a==='no'){closeModal();onNo&&onNo()}});
+}
+
+// ---------- images ----------
+function pickImage(camera){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';if(camera)i.setAttribute('capture','environment');
+  i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return res(null);try{res(await shrink(f))}catch(e){toast(e.message||'That picture could not be opened');res(null)}};
+  i.oncancel=()=>res(null);i.click()})}
+async function shrink(blob,max=640){
+  const url=URL.createObjectURL(blob);
+  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('That picture could not be opened'));i.src=url});
+    const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*s));c.height=Math.max(1,Math.round(img.naturalHeight*s));
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85);
+  }finally{URL.revokeObjectURL(url)}
+}
+async function importImage(url){
+  try{const r=await fetch(url,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error(r.status);return await shrink(await r.blob())}
+  catch(e){ // the site does not allow copying: keep the link and ask the offline cache to keep a copy
+    try{navigator.serviceWorker?.controller?.postMessage({keep:url})}catch(_){}
+    return url;
+  }
+}
+
+// ---------- online photo search ----------
+async function searchOFF(q){
+  const u='https://world.openfoodfacts.org/cgi/search.pl?'+new URLSearchParams({search_terms:q,search_simple:1,action:'process',json:1,page_size:30,fields:'code,product_name,brands,image_front_small_url,image_front_url,image_small_url,image_url'});
+  const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+  return(j.products||[]).filter(p=>p.image_front_url||p.image_url).map(p=>({thumb:p.image_front_small_url||p.image_small_url||p.image_front_url||p.image_url,full:p.image_front_url||p.image_url,title:[p.brands,p.product_name].filter(Boolean).join(' · ')||'Product',page:'https://world.openfoodfacts.org/product/'+(p.code||''),src:'Open Food Facts',lic:'CC BY-SA'}));
+}
+async function searchWiki(q){
+  const u='https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrsearch:'filetype:bitmap '+q,gsrnamespace:6,gsrlimit:30,prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:500,iiextmetadatafilter:'LicenseShortName|Artist'});
+  const r=await fetch(u);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();
+  const pages=Object.values(j.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+  return pages.map(p=>{const ii=p.imageinfo?.[0];if(!ii)return null;const m=ii.extmetadata||{};return{thumb:ii.thumburl||ii.url,full:ii.thumburl||ii.url,title:String(p.title||'').replace(/^File:/,'').replace(/\.[a-z0-9]+$/i,''),page:ii.descriptionurl||'',src:'Wikimedia Commons',lic:m.LicenseShortName?.value||''}}).filter(Boolean);
+}
+function findPhoto(q,onPick,onBack){
+  let src='off',results=[],busy=false;
+  const d=openModal(`<h2>Find a photo</h2>
+   <form class="row" data-f="search"><input id="fq" type="search" value="${esc(q)}" enterkeyhint="search" aria-label="What to search for"><button class="btn pri">Search</button></form>
+   <div class="row seg"><button class="btn on" data-src="off">Store products</button><button class="btn" data-src="wiki">Any photo</button></div>
+   <p id="fs" class="dim"></p><div id="fr" class="res"></div>
+   <p class="dim small">Store products are real package photos from Open Food Facts. Any photo searches Wikimedia Commons (food, restaurants, places, animals). You can also find a picture in Chrome, press and hold it, tap <b>Download image</b>, then use <b>From gallery</b>.</p>
+   <div class="row end"><span class="sp"></span><button class="btn" data-a="back">Back</button></div>`,'wide');
+  modalBack=onBack;
+  async function run(){
+    const term=d.querySelector('#fq').value.trim();if(!term)return;const st=d.querySelector('#fs'),box=d.querySelector('#fr');
+    st.textContent='Searching…';box.innerHTML='';results=[];
+    try{results=src==='off'?await searchOFF(term):await searchWiki(term);
+      if(!results.length){st.textContent='No photos found. Try fewer words, or try '+(src==='off'?'Any photo':'Store products')+'.';return}
+      st.textContent='Tap the photo you want.';
+      box.innerHTML=results.map((r,i)=>`<button data-i="${i}" aria-label="${esc(r.title)}"><img src="${esc(r.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('');
+    }catch(e){st.textContent=navigator.onLine===false?'No internet right now. Use Take photo or From gallery instead.':'Search did not work. Wait a minute and try again, or try the other source.'}
+  }
+  d.addEventListener('submit',e=>{e.preventDefault();run()});
+  d.addEventListener('click',async e=>{
+    const s=e.target.closest('[data-src]');if(s){src=s.dataset.src;d.querySelectorAll('[data-src]').forEach(b=>b.classList.toggle('on',b===s));run();return}
+    if(e.target.closest('[data-a=back]')){closeModal();onBack&&onBack();return}
+    const r=e.target.closest('[data-i]');if(r&&!busy){busy=true;const it=results[+r.dataset.i];d.querySelector('#fs').textContent='Saving photo…';
+      const img=await importImage(it.full||it.thumb);busy=false;closeModal();onPick(img,{src:it.src,url:it.page,lic:it.lic})}
+  });
+  run();
+}
+
+// ---------- symbol picker ----------
+let LIB=null;
+async function lib(){if(LIB)return LIB;const r=await fetch('library.json');if(!r.ok)throw new Error('HTTP '+r.status);LIB=await r.json();return LIB}
+function searchLib(L,q){
+  const words=q.toLowerCase().split(/[\s,]+/).filter(Boolean);if(!words.length)return L.slice(0,150);
+  const pass=ws=>{const out=[];for(const s of L){const n=s.n.toLowerCase(),t=s.t.toLowerCase();let sc=0,ok=true;
+    for(const w of ws){if(n===w)sc+=10;else if(n.split(/[\s:-]+/).includes(w))sc+=6;else if(n.includes(w))sc+=3;else if(t.includes(w))sc+=1;else{ok=false;break}}
+    if(ok)out.push([sc,s])}return out.sort((a,b)=>b[0]-a[0]).slice(0,150).map(a=>a[1])};
+  let r=pass(words);if(!r.length)r=pass(words.map(w=>w.replace(/(es|s)$/,'')));return r;
+}
+function symbolPicker(q,onPick,onBack){
+  let found=[];
+  const d=openModal(`<h2>Pick a symbol</h2>
+   <form class="row" data-f="s"><input id="sq" type="search" value="${esc(q)}" enterkeyhint="search" aria-label="Search symbols"><button class="btn pri">Search</button></form>
+   <p id="ss" class="dim">Loading symbols…</p><div id="sr" class="res sym"></div>
+   <div class="row end"><span class="sp"></span><button class="btn" data-a="back">Back</button></div>`,'wide');
+  modalBack=onBack;
+  async function run(){const st=d.querySelector('#ss'),box=d.querySelector('#sr');
+    try{const L=await lib();found=searchLib(L,d.querySelector('#sq').value.trim());
+      st.textContent=found.length?'Tap a symbol.':'Nothing matched. Try another word.';
+      box.innerHTML=found.map((s,i)=>`<button data-i="${i}" aria-label="${esc(s.n)}"><img src="${esc(svgURL(s.s))}" alt=""></button>`).join('');
+    }catch(e){st.textContent='The symbol list could not load. Connect to the internet once, then try again.'}}
+  d.addEventListener('submit',e=>{e.preventDefault();run()});
+  d.addEventListener('click',e=>{if(e.target.closest('[data-a=back]')){closeModal();onBack&&onBack();return}
+    const b=e.target.closest('[data-i]');if(b){const s=found[+b.dataset.i];closeModal();onPick(s.h,s.s)}});
+  run();
+}
+function setSymbol(obj,h,svg){obj.sym=h;if(SYM[h])delete obj.svg;else obj.svg=svg;delete obj.img;delete obj.credit}
+
+// ---------- item editor ----------
+function openItem(id,draft,isNew){
+  const it=S.items[id];if(!it)return;const d=draft||clone(it);const quick=S.quick.includes(id);const loc=tabOf(id);
+  const dlg=openModal(`<h2>${isNew?'New button':'Edit button'}</h2>
+   <div class="ed"><div class="prev"><div class="tile" style="--c:var(--${esc(d.color||'n')})"><span class="l">${esc(d.label)}</span><span class="p">${picHTML(d)}</span></div></div>
+    <div><div class="f"><label for="e-l">Name on the button</label><input id="e-l" type="text" value="${esc(d.label)}" maxlength="40" autocomplete="off"></div>
+     <div class="f"><label for="e-s">What it says out loud</label><div class="row"><input id="e-s" type="text" value="${esc(d.say||'')}" placeholder="${esc(d.label)}" autocomplete="off"><button class="btn" data-a="test">Test</button></div></div></div></div>
+   <div class="f"><span class="lab">Picture</span><div class="row">
+     <button class="btn pri" data-a="cam">Take photo</button><button class="btn" data-a="gal">From gallery</button><button class="btn" data-a="find">Find photo online</button><button class="btn" data-a="sym">Pick a symbol</button>${d.img?'<button class="btn" data-a="rm">Remove photo</button>':''}
+   </div>${d.credit?`<span class="cred">Photo from ${esc(d.credit.src)}${d.credit.lic?' ('+esc(d.credit.lic)+')':''}</span>`:''}</div>
+   <div class="f"><span class="lab">Color</span><div class="row">${Object.keys(COLORS).filter(c=>c!=='help'||quick).map(c=>`<button class="sw${d.color===c?' on':''}" data-c="${c}" style="--c:var(--${c})">${COLORS[c]}</button>`).join('')}</div></div>
+   ${quick?'':`<div class="f"><span class="lab">Where it goes</span><div class="row"><button class="btn" data-a="left">◀ Earlier</button><button class="btn" data-a="right">Later ▶</button><select id="e-t" aria-label="Tab">${pageList().map(([v,l])=>`<option value="${esc(v)}"${v===loc.tab?' selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
+   <div class="f"><label class="chk"><input id="e-h" type="checkbox"${d.hidden?' checked':''}> Hide this button for now (it keeps its spot)</label></div>`}
+   <div class="row end">${quick?'':'<button class="btn red" data-a="del">Delete</button>'}<span class="sp"></span><button class="btn" data-a="cancel">Cancel</button><button class="btn pri" data-a="save">Save</button></div>`);
+  const sync=()=>{d.label=dlg.querySelector('#e-l').value.trim()||d.label||'Button';const s=dlg.querySelector('#e-s').value.trim();if(s&&s!==d.label)d.say=s;else delete d.say;const h=dlg.querySelector('#e-h');if(h){if(h.checked)d.hidden=1;else delete d.hidden}};
+  const again=()=>openItem(id,d,isNew);
+  const cancel=()=>{if(isNew){removeItem(id);render()}closeModal()};
+  modalBack=()=>{if(isNew){removeItem(id);render()}};
+  dlg.querySelector('#e-l').addEventListener('input',e=>{dlg.querySelector('.prev .l').textContent=e.target.value;dlg.querySelector('#e-s').placeholder=e.target.value});
+  dlg.addEventListener('click',async e=>{
+    const c=e.target.closest('[data-c]');if(c){d.color=c.dataset.c;dlg.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b===c));dlg.querySelector('.prev .tile').style.setProperty('--c',`var(--${d.color})`);return}
+    const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+    if(a==='test'){sync();speak(d.say||d.label)}
+    else if(a==='cam'||a==='gal'){sync();const img=await pickImage(a==='cam');if(img){d.img=img;delete d.credit;again()}}
+    else if(a==='find'){sync();findPhoto(d.say&&d.say.length<=d.label.length+12?d.say:d.label,(img,cr)=>{d.img=img;d.credit=cr;again()},again)}
+    else if(a==='sym'){sync();symbolPicker(d.label,(h,svg)=>{setSymbol(d,h,svg);again()},again)}
+    else if(a==='rm'){sync();delete d.img;delete d.credit;again()}
+    else if(a==='left'||a==='right'){const l=tabOf(id);if(!l.tab)return;const arr=S.tabs[l.tab].items,j=l.idx+(a==='left'?-1:1);if(j<0||j>=arr.length)return;[arr[l.idx],arr[j]]=[arr[j],arr[l.idx]];save();renderGrid();toast(a==='left'?'Moved earlier':'Moved later',1200)}
+    else if(a==='del'){confirmBox('Delete this button?',`"${d.label}" will be removed. Tip: "Hide" keeps its spot instead.`,'Delete',()=>{removeItem(id);save();render()},again)}
+    else if(a==='cancel')cancel();
+    else if(a==='save'){sync();const sel=dlg.querySelector('#e-t');const nt=sel&&sel.value;
+      S.items[id]=d;if(nt&&nt!==tabOf(id).tab){const l=tabOf(id);S.tabs[l.tab].items.splice(l.idx,1);(S.tabs[nt].items=S.tabs[nt].items||[]).push(id)}
+      save();closeModal();render();askPersist()}
+  });
+  if(isNew)setTimeout(()=>{const i=dlg.querySelector('#e-l');i.focus();i.select()},50);
+}
+function removeItem(id){const l=tabOf(id);if(l.tab)S.tabs[l.tab].items.splice(l.idx,1);delete S.items[id]}
+function addItem(){const{page}=curTab();if(!page)return;const id=uid();S.items[id]={label:'New button',color:'n',sym:STAR};if(page.photo)S.items[id].photo=1;(page.items=page.items||[]).push(id);renderGrid();openItem(id,null,true)}
+
+// ---------- tab editor ----------
+function openTab(id,draft){
+  const t=S.tabs[id];if(!t)return;const d=draft||{label:t.label,sym:t.sym,svg:t.svg,img:t.img,photo:t.photo};const parent=parentOf(id);const list=parent?S.tabs[parent].children:S.order;
+  const dlg=openModal(`<h2>Edit ${parent?'aisle':'tab'}</h2>
+   <div class="f"><label for="t-l">Name</label><input id="t-l" type="text" value="${esc(d.label)}" maxlength="30" autocomplete="off"></div>
+   <div class="f"><span class="lab">Icon</span><div class="row"><span class="tab on" style="pointer-events:none">${picHTML(d)}<span>${esc(d.label)}</span></span><button class="btn" data-a="sym">Pick a symbol</button><button class="btn" data-a="gal">Use a photo</button></div></div>
+   ${t.children?'':`<div class="f"><label class="chk"><input id="t-p" type="checkbox"${d.photo?' checked':''}> Photo aisle (new buttons here ask for a real photo)</label></div>`}
+   <div class="f"><span class="lab">Order</span><div class="row"><button class="btn" data-a="left">◀ Earlier</button><button class="btn" data-a="right">Later ▶</button></div></div>
+   <div class="row end"><button class="btn red" data-a="del">Delete ${parent?'aisle':'tab'}</button><span class="sp"></span><button class="btn" data-a="cancel">Cancel</button><button class="btn pri" data-a="save">Save</button></div>`);
+  const sync=()=>{d.label=dlg.querySelector('#t-l').value.trim()||d.label;const p=dlg.querySelector('#t-p');if(p)d.photo=p.checked?1:0};
+  dlg.addEventListener('click',async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+    if(a==='sym'){sync();symbolPicker(d.label,(h,svg)=>{setSymbol(d,h,svg);openTab(id,d)},()=>openTab(id,d))}
+    else if(a==='gal'){sync();const img=await pickImage(false);if(img){d.img=img;openTab(id,d)}}
+    else if(a==='left'||a==='right'){const i=list.indexOf(id),j=i+(a==='left'?-1:1);if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];save();renderTabs();toast('Moved',1000)}
+    else if(a==='del'){const n=countItems(id);confirmBox(`Delete "${t.label}"?`,`This removes the ${parent?'aisle':'tab'} and its ${n} button${n===1?'':'s'}. Save a backup first if you're not sure.`,'Delete',()=>{deleteTab(id);save();render()},()=>openTab(id,d))}
+    else if(a==='cancel')closeModal();
+    else if(a==='save'){sync();t.label=d.label;t.sym=d.sym;if(d.svg)t.svg=d.svg;else delete t.svg;if(d.img)t.img=d.img;else delete t.img;if(!t.children){if(d.photo)t.photo=1;else delete t.photo}save();closeModal();render()}
+  });
+}
+function countItems(tid){const t=S.tabs[tid];return(t.items||[]).length+(t.children||[]).reduce((n,c)=>n+countItems(c),0)}
+function deleteTab(tid){const t=S.tabs[tid];(t.items||[]).forEach(i=>delete S.items[i]);(t.children||[]).forEach(deleteTab);const p=parentOf(tid);
+  if(p){const c=S.tabs[p].children;c.splice(c.indexOf(tid),1);if(!c.length){delete S.tabs[p].children;S.tabs[p].items=[]}}else{const i=S.order.indexOf(tid);if(i>=0)S.order.splice(i,1)}
+  delete S.tabs[tid];}
+function addTab(){const id=uid();S.tabs[id]={label:'New tab',sym:STAR,items:[]};S.order.push(id);ui.tab=id;save();render();openTab(id)}
+function addSub(){const p=S.tabs[ui.tab];if(!p||!p.children)return;const id=uid();S.tabs[id]={label:'New aisle',sym:STAR,items:[],photo:1};p.children.push(id);ui.sub[ui.tab]=id;save();render();openTab(id)}
+
+// ---------- photo wizard ----------
+function photoWizard(){
+  const{page}=curTab();const q=(page.items||[]).filter(id=>{const it=S.items[id];return it&&it.photo&&!it.img});
+  if(!q.length){toast('Every button here already has a photo');return}
+  let i=0;step();
+  function done(){closeModal();render();toast('Nice. Photos saved.')}
+  function step(){
+    if(i>=q.length)return done();const id=q[i],it=S.items[id];
+    const d=openModal(`<h2>Add real photos</h2><p class="dim">${i+1} of ${q.length} in ${esc(page.label)}</p>
+     <div class="wiz"><div class="tile" style="--c:var(--${esc(it.color||'n')})"><span class="l">${esc(it.label)}</span><span class="p">${picHTML(it)}</span></div>
+     <div class="col"><button class="btn pri" data-a="find">Find photo online</button><button class="btn" data-a="cam">Take photo</button><button class="btn" data-a="gal">From gallery</button><button class="btn" data-a="skip">Skip this one</button><button class="btn" data-a="stop">Stop for now</button></div></div>`);
+    modalBack=render;
+    d.addEventListener('click',async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+      if(a==='cam'||a==='gal'){const img=await pickImage(a==='cam');if(img){it.img=img;delete it.credit;save();i++;step()}}
+      else if(a==='find')findPhoto(it.say&&it.say.length<=it.label.length+12?it.say:it.label,(img,cr)=>{it.img=img;it.credit=cr;save();i++;step()},step);
+      else if(a==='skip'){i++;step()}
+      else if(a==='stop'){closeModal();render()}
+    });
+  }
+}
+
+// ---------- type & phrases ----------
+function openKeyboard(){
+  const d=openModal(`<h2>Type</h2><textarea id="kt" rows="2" placeholder="Type words here" aria-label="Words to say"></textarea>
+   <div class="row end"><button class="btn" data-a="close">Close</button><span class="sp"></span><button class="btn" data-a="add">Add to sentence</button><button class="btn pri" data-a="say">Speak</button></div>`);
+  const ta=d.querySelector('#kt');setTimeout(()=>ta.focus(),50);
+  d.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;const t=ta.value.trim();
+    if(a==='close')closeModal();else if(a==='say'&&t)speak(t);else if(a==='add'&&t){ui.sentence.push({label:t,say:t,pic:''});renderSentence();closeModal()}});
+}
+function openPhrases(){
+  const d=openModal(`<h2>Phrases</h2><div class="phr">${S.phrases.map((p,i)=>`<div class="prow"><button class="pb" data-i="${i}">${esc(p)}</button>${ui.edit?`<button class="btn red" data-del="${i}" aria-label="Delete phrase">✕</button>`:''}</div>`).join('')||'<p class="dim">No phrases yet.</p>'}</div>
+   ${ui.edit?`<div class="row end"><button class="btn pri" data-a="savecur"${ui.sentence.length?'':' disabled'}>Save the sentence bar as a phrase</button></div>`:''}
+   <div class="row end"><span class="sp"></span><button class="btn" data-a="close">Close</button></div>`,'wide');
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){const p=S.phrases[+b.dataset.i];ui.sentence=[{label:p,say:p,pic:''}];renderSentence();speak(p);closeModal();return}
+    const x=e.target.closest('[data-del]');if(x){S.phrases.splice(+x.dataset.del,1);save();openPhrases();return}
+    const a=e.target.closest('[data-a]')?.dataset.a;
+    if(a==='close')closeModal();
+    else if(a==='savecur'&&ui.sentence.length){S.phrases.push(ui.sentence.map(w=>w.say).join(' '));save();openPhrases();toast('Phrase saved',1200)}});
+}
+
+// ---------- settings ----------
+function openSettings(){
+  const s=S.settings;loadVoices();
+  const en=voices.filter(v=>/^en/i.test(v.lang)),other=voices.filter(v=>!/^en/i.test(v.lang));
+  const vopt=v=>`<option value="${esc(v.voiceURI)}"${v.voiceURI===s.voice?' selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`;
+  const d=openModal(`<h2>Settings</h2>
+   <div class="f"><label for="s-n">Name at the top</label><input id="s-n" type="text" value="${esc(s.name)}" maxlength="30"></div>
+   <div class="f"><label for="s-v">Voice</label><select id="s-v"><option value="">Tablet's default voice</option>${en.map(vopt).join('')}${other.length?`<optgroup label="Other languages">${other.map(vopt).join('')}</optgroup>`:''}</select>
+     <span class="dim small">More voices: Android Settings › Accessibility › Text-to-speech output.</span></div>
+   <div class="f"><label for="s-r">Speed</label><input id="s-r" type="range" min="0.5" max="1.5" step="0.05" value="${s.rate}"></div>
+   <div class="f"><label for="s-p">Pitch</label><input id="s-p" type="range" min="0.5" max="1.6" step="0.05" value="${s.pitch}"></div>
+   <div class="row"><button class="btn" data-a="test">Test voice</button></div>
+   <hr>
+   <label class="chk"><input id="s-t" type="checkbox"${s.speakOnTap?' checked':''}> Say each word when its button is tapped</label>
+   <label class="chk"><input id="s-c" type="checkbox"${s.clearAfter?' checked':''}> Clear the sentence after Speak</label>
+   <label class="chk"><input id="s-l" type="checkbox"${s.labels?' checked':''}> Show words on buttons</label>
+   <label class="chk"><input id="s-b" type="checkbox"${s.vibrate?' checked':''}> Vibrate on tap</label>
+   <label class="chk"><input id="s-w" type="checkbox"${s.wake?' checked':''}> Keep the screen on</label>
+   <div class="f"><label for="s-g">Button size</label><select id="s-g">${[[0,'Automatic'],[4,'Extra large (4 across)'],[5,'Large (5 across)'],[6,'Medium (6 across)'],[7,'Small (7 across)'],[8,'Extra small (8 across)']].map(([v,l])=>`<option value="${v}"${+s.cols===v?' selected':''}>${l}</option>`).join('')}</select></div>
+   <hr>
+   <div class="f"><label for="s-h">Hold time to unlock editing</label><select id="s-h">${[1,2,3,5].map(v=>`<option value="${v}"${+s.hold===v?' selected':''}>${v} second${v>1?'s':''}</option>`).join('')}</select></div>
+   <div class="f"><label for="s-pin">Grown-up PIN (optional, 4 numbers)</label><input id="s-pin" type="tel" inputmode="numeric" maxlength="4" value="${esc(s.pin)}" placeholder="No PIN"><span class="dim small">If you forget the PIN, you can only get back in by restoring a backup on a fresh install.</span></div>
+   <hr>
+   <div class="row"><button class="btn" data-a="backup">Backup and restore</button>${installEvt?'<button class="btn" data-a="install">Install app</button>':''}<button class="btn red" data-a="reset">Start over with the starter set</button></div>
+   <p class="dim small" style="margin-top:14px">Talk Board ${esc(VERSION)}. Symbols: <a href="https://openmoji.org" target="_blank" rel="noopener" style="color:var(--acc)">OpenMoji</a>, CC BY-SA 4.0. Store photos: Open Food Facts (CC BY-SA). Other photos: Wikimedia Commons, license shown on each button. Font: Atkinson Hyperlegible. Speech uses the tablet's own text-to-speech. Everything stays on this tablet.</p>
+   <div class="row end"><span class="sp"></span><button class="btn" data-a="cancel">Cancel</button><button class="btn pri" data-a="save">Save</button></div>`,'wide');
+  const read=()=>({name:d.querySelector('#s-n').value.trim()||'Talk',voice:d.querySelector('#s-v').value,rate:+d.querySelector('#s-r').value,pitch:+d.querySelector('#s-p').value,speakOnTap:d.querySelector('#s-t').checked,clearAfter:d.querySelector('#s-c').checked,labels:d.querySelector('#s-l').checked,vibrate:d.querySelector('#s-b').checked,wake:d.querySelector('#s-w').checked,cols:+d.querySelector('#s-g').value,hold:+d.querySelector('#s-h').value,pin:d.querySelector('#s-pin').value.replace(/\D/g,'').slice(0,4)});
+  d.addEventListener('click',e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+    if(a==='test'){const keep=S.settings;S.settings={...keep,...read()};speak('Hi, I want a Pepsi please');S.settings=keep}
+    else if(a==='backup')openBackup();
+    else if(a==='install')doInstall();
+    else if(a==='reset')confirmBox('Start over?','This erases every change, photo and phrase on this tablet and puts back the starter set. Save a backup first if you might want them.','Erase and start over',()=>{const keep=S.settings;S=fresh();S.settings={...keep,lastBackup:0};ui.tab=S.order[0];ui.sub={};ui.sentence=[];saveNow();render();toast('Starter set restored')},openSettings);
+    else if(a==='cancel')closeModal();
+    else if(a==='save'){const r=read();if(r.pin&&r.pin.length!==4){toast('PIN needs exactly 4 numbers');return}Object.assign(S.settings,r);save();closeModal();render();wake()}
+  });
+}
+
+// ---------- backup ----------
+function localDate(t=new Date()){const p=n=>String(n).padStart(2,'0');return `${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}`}
+function backupFile(){const name=`talk-board-backup-${localDate()}.json`;const blob=new Blob([JSON.stringify({app:'talk-board',v:1,saved:new Date().toISOString(),state:S})],{type:'application/json'});return{name,blob,file:new File([blob],name,{type:'application/json'})}}
+function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}
+function openBackup(){
+  const last=S.settings.lastBackup?new Date(S.settings.lastBackup).toLocaleString():'never';
+  const f=backupFile();const canShare=!!(navigator.canShare&&navigator.canShare({files:[f.file]}));
+  const photos=Object.values(S.items).filter(i=>i.img).length,linked=Object.values(S.items).filter(i=>i.img&&!i.img.startsWith('data:')).length;
+  const d=openModal(`<h2>Backup and restore</h2>
+   <p>A backup is one file with every button, photo, phrase and setting. Keep a copy off the tablet, like Google Drive, email, or your computer, so a reset can't erase his setup.</p>
+   <p class="dim">Last backup: ${esc(last)} · ${Object.keys(S.items).length} buttons · ${photos} photos (${(f.blob.size/1048576).toFixed(1)} MB)</p>
+   ${linked?`<p class="dim small">${linked} photo${linked>1?'s are':' is'} saved as a web link. Those come back only when the tablet is online.</p>`:''}
+   <div class="row"><button class="btn pri" data-a="dl">Save backup file</button>${canShare?'<button class="btn" data-a="share">Send to Drive or email</button>':''}<button class="btn" data-a="restore">Restore from a backup file</button></div>
+   <p class="dim small">Save backup file puts it in the tablet's Downloads folder. With the tablet plugged into the computer, you can copy it from Downloads.</p>
+   <div class="row end"><span class="sp"></span><button class="btn" data-a="close">Close</button></div>`);
+  d.addEventListener('click',async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
+    if(a==='dl'){S.settings.lastBackup=Date.now();const f2=backupFile();download(f2.blob,f2.name);await saveNow();toast('Backup saved to Downloads');renderEditBar();openBackup()}
+    else if(a==='share'){try{S.settings.lastBackup=Date.now();const f2=backupFile();await navigator.share({files:[f2.file],title:'Talk Board backup'});await saveNow();renderEditBar();openBackup()}catch(err){S.settings.lastBackup=0;if(err&&err.name!=='AbortError')toast('Sharing did not work. Use Save backup file.')}}
+    else if(a==='restore')restore();
+    else if(a==='close')closeModal();
+  });
+}
+function restore(){
+  const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+  i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;
+    try{const j=JSON.parse(await f.text());const st=j.state||j;if(!st||!st.tabs||!st.items||!Array.isArray(st.order))throw new Error('bad');
+      const when=j.saved?new Date(j.saved).toLocaleString():'an unknown date';
+      confirmBox('Restore this backup?',`This replaces everything on this tablet with the backup from ${when} (${Object.keys(st.items).length} buttons).`,'Restore',async()=>{S=migrate(st);ui.tab=S.order[0];ui.sub={};ui.sentence=[];await saveNow();render();toast('Backup restored')},openBackup,false);
+    }catch(e){toast('That file is not a Talk Board backup')}};
+  i.click();
+}
+
+// ---------- edit lock ----------
+function enterEdit(){ui.edit=true;closeModal();render();askPersist()}
+function exitEdit(){ui.edit=false;closeModal();render()}
+function unlock(){if(!S.settings.pin)return enterEdit();pinPad(enterEdit)}
+function pinPad(ok){
+  let v='';const d=openModal(`<h2 style="text-align:center">Grown-up PIN</h2><div class="pin">${'<span></span>'.repeat(4)}</div>
+   <div class="pad">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k=>k===''?'<span></span>':`<button data-k="${k}">${k}</button>`).join('')}</div>
+   <div class="row end" style="justify-content:center"><button class="btn" data-a="x">Cancel</button></div>`);
+  const dots=()=>d.querySelectorAll('.pin span').forEach((s,i)=>s.classList.toggle('f',i<v.length));
+  d.addEventListener('click',e=>{if(e.target.closest('[data-a=x]'))return closeModal();const k=e.target.closest('[data-k]')?.dataset.k;if(k==null)return;
+    if(k==='⌫')v=v.slice(0,-1);else if(v.length<4)v+=k;dots();
+    if(v.length===4){if(v===S.settings.pin){closeModal();ok()}else{const p=d.querySelector('.pin');p.classList.remove('shake');void p.offsetWidth;p.classList.add('shake');v='';setTimeout(dots,250)}}});
+}
+{const lock=$('#lock');let t=null;
+  lock.addEventListener('pointerdown',e=>{if(ui.edit)return;lock.style.setProperty('--hold',(+S.settings.hold||2)+'s');lock.classList.add('holding');clearTimeout(t);t=setTimeout(()=>{lock.classList.remove('holding');t=null;unlock()},(+S.settings.hold||2)*1000)});
+  const stop=()=>{if(t){clearTimeout(t);t=null;lock.classList.remove('holding');if(!ui.edit)toast('Grown-ups: keep holding the lock to edit',1800)}};
+  ['pointerup','pointerleave','pointercancel'].forEach(x=>lock.addEventListener(x,stop));
+  lock.addEventListener('click',()=>{if(ui.edit)exitEdit()});
+  lock.addEventListener('contextmenu',e=>e.preventDefault());
+}
+
+// ---------- main clicks ----------
+document.getElementById('app').addEventListener('click',e=>{
+  const b=e.target.closest('button,#sent');if(!b)return;
+  if(b.id==='sent')return speakAll();
+  if(b.id==='speak')return speakAll();
+  if(b.id==='del'){ui.sentence.pop();renderSentence();return}
+  if(b.id==='clear'){ui.sentence=[];renderSentence();try{speechSynthesis.cancel()}catch(_){}return}
+  if(b.id==='bell')return bell();
+  if(b.id==='kbd')return openKeyboard();
+  if(b.id==='phr')return openPhrases();
+  if(b.matches('.qb,.tile[data-id]')){const id=b.dataset.id,it=S.items[id];if(!it)return;
+    if(ui.edit)return openItem(id);
+    hit(b);buzz();addWord(it);return}
+  if(b.matches('[data-add]'))return addItem();
+  if(b.matches('[data-addtab]'))return addTab();
+  if(b.matches('[data-addsub]'))return addSub();
+  if(b.dataset.tab){const id=b.dataset.tab;
+    if(b.closest('#tabs')){if(ui.edit&&id===ui.tab)return openTab(id);ui.tab=id}
+    else{if(ui.edit&&id===ui.sub[ui.tab])return openTab(id);ui.sub[ui.tab]=id}
+    buzz(8);renderTabs();renderGrid();renderEditBar();return}
+  const ea=b.dataset.e;
+  if(ea==='done')return exitEdit();
+  if(ea==='add')return addItem();
+  if(ea==='photos')return photoWizard();
+  if(ea==='settings')return openSettings();
+  if(ea==='backup')return openBackup();
+  if(ea==='install')return doInstall();
+});
+$('#sent').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();speakAll()}});
+document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
+
+// ---------- device extras ----------
+let wl=null;
+async function wake(){
+  if(!S.settings.wake){if(wl){try{await wl.release()}catch(_){}wl=null}return}
+  if(!('wakeLock' in navigator)||document.visibilityState!=='visible'||wl)return;
+  try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){}
+}
+document.addEventListener('visibilitychange',wake);
+document.addEventListener('pointerdown',()=>{if(!wl)wake()},{passive:true});
+let persisted=false;async function askPersist(){if(persisted)return;persisted=true;try{await navigator.storage?.persist?.()}catch(e){}}
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(S)renderEditBar()});
+async function doInstall(){if(!installEvt)return toast('Use Chrome menu › Add to Home screen');installEvt.prompt();try{await installEvt.userChoice}catch(_){}installEvt=null;renderEditBar()}
+// Android back button: close dialogs, never leave the app by accident
+try{history.replaceState({tb:0},'');history.pushState({tb:1},'')}catch(e){}
+addEventListener('popstate',()=>{if(M.classList.contains('on')){const b=modalBack;closeModal();b&&b()}try{history.pushState({tb:1},'')}catch(e){}});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{$('#grid').style.setProperty('--cols',cols())},150)});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// ---------- start ----------
+(async()=>{
+  const saved=await store.get('state');
+  S=saved?migrate(saved):fresh();
+  if(!saved)saveNow();
+  ui.tab=S.order[0];
+  render();wake();
+  if(!S.settings.hinted){S.settings.hinted=true;save();setTimeout(()=>toast('Grown-ups: press and hold the lock for 2 seconds to edit',5000),600)}
+  window.TB={get state(){return S},ui,speak};
+})();
+}
+</script>
+</body>
+</html>
