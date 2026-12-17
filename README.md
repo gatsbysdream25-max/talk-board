@@ -12,8 +12,8 @@ I built it for a family member who is non-speaking, after his old setup was lost
 
 - **Sentence bar** across the top. Every tap adds a word with its picture. Tap **Speak** to say the whole sentence, ⌫ to remove the last word, ✕ to clear. The bell plays a chime to get someone's attention.
 - **Quick buttons** that are always on screen: I am, I want, I need, Yes, No, and a red Help me.
-- **Topic tabs:** Needs, Feelings, Food, Places, People, Social, Hand signs, Body, Activities and Things. About 330 starter buttons.
-- **Food aisles:** Drinks, Chips, Snacks & candy, Meals, Fruit & veggies and Restaurants, laid out like a store.
+- **Topic tabs:** Needs, Feelings, Food, Restaurants, Places, People, Social, Hand signs, Body, Activities and Things. About 330 starter buttons.
+- **Food aisles:** Drinks, Chips, Snacks & candy, Meals, and Fruit & veggies, laid out like a store. **Restaurants** (McDonald's, Burger King, Wendy's, Taco Bell, Chick-fil-A and more) has its own tab.
 - **Real photos built in.** On first run the app downloads about 160 real photos (Pepsi, Mt. Dew, Lay's, Doritos, Cheetos, fries, fruit, McDonald's and more) and keeps them on the tablet so they work offline. Package photos come from Open Food Facts and food, place and object photos from Wikimedia Commons, each with its license and photographer saved.
 - **Add or swap photos.** In edit mode, any button can get a different picture three ways:
   - **Take photo** with the tablet camera.
@@ -48,7 +48,7 @@ To make changes, **press and hold the lock** (top right) for 2 seconds.
 - **Speech:** the Web Speech API, using the tablet's own text-to-speech voices.
 - **Photo search:** the Open Food Facts and Wikimedia Commons public APIs. Photos are downscaled in a canvas to 640 px JPEGs, so backups stay small.
 - **Symbols:** [OpenMoji](https://openmoji.org), about 2,200 symbols. They're minified with svgo, with about 255 bundled inline and the rest loaded for the symbol picker.
-- **Tests:** a Playwright suite (`tools/test.py`) runs 33 checks in real Chrome. It covers building sentences, the first-run download of starter photos, speech output, hold-to-unlock and the PIN, the photo search (including the fallback when a photo can't be copied), editing, backup and restore, staying saved after a reload, layout on a tablet held upright, and opening offline.
+- **Tests:** a Playwright suite (`tools/test.py`) runs 34 checks in real Chrome. It covers building sentences, the first-run download of starter photos, speech output, hold-to-unlock and the PIN, the photo search (including the fallback when a photo can't be copied), editing, backup and restore, staying saved after a reload, layout on a tablet held upright, and opening offline.
 
 Built with [Claude](https://claude.ai) (Anthropic) as an AI pair programmer.
 

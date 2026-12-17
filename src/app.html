@@ -208,8 +208,13 @@ const store=(()=>{let dbp=null;
 
 let S;
 const ui={tab:null,sub:{},edit:false,sentence:[]};
-const fresh=()=>{const b=clone(START);b.settings={...DEF};return b};
-function migrate(s){s.settings={...DEF,...(s.settings||{})};s.phrases=s.phrases||[];s.quick=s.quick||[];s.order=s.order||[];return s}
+const BOARD_V=2;
+const fresh=()=>{const b=clone(START);b.settings={...DEF};b.boardV=BOARD_V;return b};
+function migrate(s){s.settings={...DEF,...(s.settings||{})};s.phrases=s.phrases||[];s.quick=s.quick||[];s.order=s.order||[];
+  // layout upgrades for boards saved by older versions (keeps every edit and photo)
+  if((s.boardV||1)<2){const f=s.tabs.food;if(f&&f.children&&f.children.includes('restaurants')&&!s.order.includes('restaurants')){
+    f.children.splice(f.children.indexOf('restaurants'),1);const i=s.order.indexOf('food');s.order.splice(i>=0?i+1:s.order.length,0,'restaurants')}}
+  s.boardV=BOARD_V;return s}
 let saveT;function save(){clearTimeout(saveT);saveT=setTimeout(()=>store.set('state',S),200)}
 function saveNow(){clearTimeout(saveT);return store.set('state',S)}
 
@@ -686,13 +691,14 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 // ---------- start ----------
 (async()=>{
   const saved=await store.get('state');
+  const oldV=saved&&(saved.boardV||1);
   S=saved?migrate(saved):fresh();
-  if(!saved)saveNow();
+  if(!saved||oldV!==S.boardV)saveNow();
   ui.tab=S.order[0];
   render();wake();
   setTimeout(()=>seedPhotos(),800);
   if(!S.settings.hinted){S.settings.hinted=true;save();setTimeout(()=>toast('Grown-ups: press and hold the lock for 2 seconds to edit',5000),600)}
-  window.TB={get state(){return S},ui,speak};
+  window.TB={get state(){return S},ui,speak,migrate:s=>migrate(clone(s))};
 })();
 }
 </script>
